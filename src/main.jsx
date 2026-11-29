@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Aperture, ArrowUpRight, Check, CircleHelp, Copy, Gift, Hand, ImagePlus, Images,
+  Aperture, ArrowUpRight, Check, CircleHelp, Copy, Eye, EyeOff, Gift, Hand, ImagePlus, Images,
   Loader2, Mouse, Music2, Pause, PenLine, Play, Settings2, Share2, Snowflake, Sparkles, Trash2,
   TreePine, Upload, X,
 } from 'lucide-react'
@@ -241,6 +241,7 @@ function Help() {
 
 function App() {
   const [intro,setIntro]=useState(true)
+  const [hudHidden,setHudHidden]=useState(false)
   const [revealing,setRevealing]=useState(false)
   const [name,setName]=useState(()=>localRead(storageKeys.name,''))
   const [message,setMessage]=useState(()=>localRead(storageKeys.message,'愿今夜的星光，落在你身旁。'))
@@ -389,7 +390,7 @@ function App() {
     setTracking(!tracking)
   }
   const gestureLabel={idle:'静待星光',burst:'绽放',hover:'悬停'}[status]
-  return <div className="app" data-lite={lite} onPointerDownCapture={event=>{
+  return <div className="app" data-lite={lite} data-hud-hidden={hudHidden} onPointerDownCapture={event=>{
     if(!event.target.closest('[data-sound-toggle]'))sound.unlock()
   }}>
     <audio ref={sound.element} src={defaultTrack} crossOrigin="anonymous" preload="auto" loop/>
@@ -405,6 +406,10 @@ function App() {
           <button type="button" className="icon-button music-toggle" data-sound-toggle aria-label={sound.playing?'暂停音乐':'播放音乐'}
             title={sound.playing?'暂停音乐':'播放音乐'} onClick={sound.toggle} aria-pressed={sound.playing}>
             {sound.playing?<Pause size={17}/>:<Music2 size={19}/>}
+          </button>
+          <button type="button" className="icon-button hud-toggle" aria-label={hudHidden?'显示界面':'隐藏界面'}
+            title={hudHidden?'显示界面':'隐藏界面'} onClick={()=>setHudHidden(v=>!v)} aria-pressed={hudHidden}>
+            {hudHidden?<Eye size={18}/>:<EyeOff size={18}/>}
           </button>
         </div>
       </header>

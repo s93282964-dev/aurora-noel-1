@@ -217,3 +217,20 @@ button svg{flex:none}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+
+/* ===== 一键隐藏界面：只留 3D 画面，右上角保留一个"显示"按钮 ===== */
+.app[data-hud-hidden="true"] .brand,
+.app[data-hud-hidden="true"] .status,
+.app[data-hud-hidden="true"] .music-toggle,
+.app[data-hud-hidden="true"] .hero,
+.app[data-hud-hidden="true"] .dock,
+.app[data-hud-hidden="true"] .footer,
+.app[data-hud-hidden="true"] .hand-preview,
+.app[data-hud-hidden="true"] .hand-cursor,
+.app[data-hud-hidden="true"] .gift-badge{
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .35s ease;
+}
+.app .hud-toggle{border-color:#f0c99280}

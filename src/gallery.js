@@ -252,16 +252,30 @@ export function makeGallery(reduce, renderer) {
     selected = selection
 
     root.getWorldQuaternion(facing).invert().multiply(camera.quaternion)
+
+    // ---- 预览框：直接用 NDC 屏幕坐标反算世界位置，保证一定居中 ----
+    // 相机沿 view direction 距离 d 处的可见范围：
+    //   halfH = d * tan(fov/2)，halfW = halfH * aspect
+    // 把屏幕中心（NDC 0,0）反投影到那个平面，就得到"正中"的预览位置。
+    let previewScale = 1.3
     if (selected) {
-      // 竖屏/窄屏时照片会被推出画面右侧，改用：根据宽高比把预览框居中、整体拉远，
-      // 并按可见宽度限制缩放，保证整张照片始终在视野内
       const ratio = camera.aspect || 1
       const narrow = ratio < 1
-      const push = narrow ? -6.6 : -5.4
-      const offX = narrow ? 0 : .10
-      const offY = narrow ? -.30 : -.14
-      preview.set(offX, offY, push).applyQuaternion(camera.quaternion).add(camera.position)
+      const fovRad = (camera.fov * Math.PI) / 180
+      const d = narrow ? 6.6 : 5.4
+      const halfH = d * Math.tan(fovRad / 2)
+      const halfW = halfH * ratio
+      // 竖屏再整体往下挪一点，避免和底部按钮挤在一起
+      const screenY = narrow ? -0.10 : -0.04   // NDC，-1 底 / +1 顶
+      // 用 ndcToDirection 反投影，再用相机自身坐标表达
+      const dir = new T.Vector3(0, screenY, 0.5).unproject(camera).sub(camera.position).normalize()
+      preview.copy(camera.position).addScaledVector(dir, d)
       root.worldToLocal(preview)
+
+      // 框的外沿约 1.34 见方（缩放 1 时）。可见宽度 / 框尺寸 = 能放大的上限
+      const fitW = (halfW * 2) / 1.34
+      const fitH = (halfH * 2) / 1.34
+      previewScale = T.MathUtils.clamp(Math.min(fitW, fitH) * 1.06, 0.55, 1.3)
     }
 
     const movement = 1 - Math.exp(-dt * 5.6)
@@ -275,8 +289,7 @@ export function makeGallery(reduce, renderer) {
       desiredRotation.copy(facing).multiply(pitch.setFromAxisAngle(up, tilt))
       card.group.position.lerp(desired, movement)
       card.group.quaternion.slerp(desiredRotation, alignment)
-      // 预览缩放随宽高比收缩：竖屏时相机离得远，框不能再放大到 1.3 倍
-      const previewScale = (camera.aspect || 1) < 1 ? 1.0 : 1.3
+      // 预览缩放由上面按屏幕可见范围算出的 previewScale 决定
       card.group.scale.setScalar(T.MathUtils.damp(card.group.scale.x, active ? previewScale : .87, 5.6, dt))
 
       if (card.flipTime < 1) {
