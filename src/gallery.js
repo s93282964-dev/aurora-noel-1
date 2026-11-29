@@ -270,7 +270,9 @@ export function makeGallery(reduce, renderer) {
       // 用 ndcToDirection 反投影，再用相机自身坐标表达
       // 注意：不能只取方向 —— 相机可能带 viewOffset（画面整体偏移），
       // 必须按距离 d 等比例外推到对应平面，否则照样偏。
-      const unit = new T.Vector3(0, screenY, 0.5).unproject(camera).sub(camera.position)
+      // screenX：负值 = 往画面左侧挪（范围 -1 ~ 1）
+      const screenX = narrow ? -0.42 : -0.18
+      const unit = new T.Vector3(screenX, screenY, 0.5).unproject(camera).sub(camera.position)
       const unitLen = unit.length()
       const target = camera.position.clone().addScaledVector(unit, d / unitLen)
       root.worldToLocal(target)
@@ -280,7 +282,7 @@ export function makeGallery(reduce, renderer) {
       const fitW = (halfW * 2) / 1.34
       const fitH = (halfH * 2) / 1.34
       // 竖屏时再收一档，保证框的左右两侧各留出一点边距
-      const margin = narrow ? 0.86 : 0.94
+      const margin = narrow ? 0.70 : 0.90
       previewScale = T.MathUtils.clamp(Math.min(fitW, fitH) * margin, 0.5, 1.3)
     }
 
