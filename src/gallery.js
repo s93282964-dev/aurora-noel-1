@@ -268,14 +268,20 @@ export function makeGallery(reduce, renderer) {
       // 竖屏再整体往下挪一点，避免和底部按钮挤在一起
       const screenY = narrow ? -0.10 : -0.04   // NDC，-1 底 / +1 顶
       // 用 ndcToDirection 反投影，再用相机自身坐标表达
-      const dir = new T.Vector3(0, screenY, 0.5).unproject(camera).sub(camera.position).normalize()
-      preview.copy(camera.position).addScaledVector(dir, d)
-      root.worldToLocal(preview)
+      // 注意：不能只取方向 —— 相机可能带 viewOffset（画面整体偏移），
+      // 必须按距离 d 等比例外推到对应平面，否则照样偏。
+      const unit = new T.Vector3(0, screenY, 0.5).unproject(camera).sub(camera.position)
+      const unitLen = unit.length()
+      const target = camera.position.clone().addScaledVector(unit, d / unitLen)
+      root.worldToLocal(target)
+      preview.copy(target)
 
       // 框的外沿约 1.34 见方（缩放 1 时）。可见宽度 / 框尺寸 = 能放大的上限
       const fitW = (halfW * 2) / 1.34
       const fitH = (halfH * 2) / 1.34
-      previewScale = T.MathUtils.clamp(Math.min(fitW, fitH) * 1.06, 0.55, 1.3)
+      // 竖屏时再收一档，保证框的左右两侧各留出一点边距
+      const margin = narrow ? 0.86 : 0.94
+      previewScale = T.MathUtils.clamp(Math.min(fitW, fitH) * margin, 0.5, 1.3)
     }
 
     const movement = 1 - Math.exp(-dt * 5.6)
